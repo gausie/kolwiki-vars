@@ -1,0 +1,10 @@
+{
+	"@metadata": {
+		"authors": [ "Sam Gaus" ]
+	},
+	"variables-desc": "Allows editors to define inline variables and render a collected Variables section on a page.",
+	"variables-error-no-key": "Error: {{#var}} requires a variable key.",
+	"variables-warning-redefined": "Warning: variable \"$1\" was already defined with a different value. The first definition is used.",
+	"variables-undefined-category": "Pages with undefined variable references",
+	"variables-redefined-category": "Pages with redefined variables"
+}

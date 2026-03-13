@@ -1,0 +1,10 @@
+{
+	"@metadata": {
+		"authors": [ "Sam Gaus" ]
+	},
+	"variables-desc": "{{desc|name=Variables|url=https://github.com/gausie/kolwiki-vars}}",
+	"variables-error-no-key": "Error shown when {{#var}} is used without a variable key.",
+	"variables-warning-redefined": "Warning shown when a variable is defined a second time with a different value. $1 is the variable key.",
+	"variables-undefined-category": "Tracking category for pages that reference variables never defined on that page.",
+	"variables-redefined-category": "Tracking category for pages where a variable is defined more than once with different values."
+}

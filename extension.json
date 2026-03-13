@@ -1,0 +1,29 @@
+{
+	"name": "Variables",
+	"version": "1.0.0",
+	"author": "Sam Gaus",
+	"url": "https://github.com/gausie/kolwiki-vars",
+	"descriptionmsg": "variables-desc",
+	"license-name": "MIT",
+	"type": "parserhook",
+	"requires": {
+		"MediaWiki": ">= 1.39.0",
+		"platform": {
+			"php": ">= 8.0"
+		}
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\Variables\\": "includes/"
+	},
+	"MessagesDirs": {
+		"Variables": [ "i18n" ]
+	},
+	"Hooks": {
+		"ParserFirstCallInit": "MediaWiki\\Extension\\Variables\\Hooks::onParserFirstCallInit"
+	},
+	"TrackingCategories": [
+		"variables-undefined-category",
+		"variables-redefined-category"
+	],
+	"manifest_version": 2
+}
