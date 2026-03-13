@@ -69,26 +69,59 @@ class ParserFunctions {
 		// behave identically to omitting those params entirely.
 		$label = self::normalizeOptional( $named['label'] ?? null );
 		$display = self::normalizeOptional( $named['display'] ?? null );
+
+		$result = self::processVar( $output, $key, $definition, $label, $display );
+
+		// Handle tracking categories and warning messages
+		if ( $result['status'] === 'redefined' ) {
+			$parser->addTrackingCategory( 'variables-redefined-category' );
+			$result['warning'] = '<span class="mw-variables-warning">'
+				. wfMessage( 'variables-warning-redefined', $key )
+					->inContentLanguage()->parse()
+				. '</span>';
+		} elseif ( $result['status'] === 'undefined' ) {
+			$parser->addTrackingCategory( 'variables-undefined-category' );
+		}
+
+		$html = ( $result['inline'] ?? '' ) . ( $result['warning'] ?? '' );
+		return [ $html, 'noparse' => true, 'isHTML' => true ];
+	}
+
+	/**
+	 * Core logic for processing a #mathvar call.
+	 *
+	 * Pure function of the store state — no Parser/PPFrame dependencies.
+	 * Returns an array with:
+	 *   'status'  => 'ok' | 'redefined' | 'undefined'
+	 *   'inline'  => HTML string for inline display (empty if hidden)
+	 *   'warning' => '' (placeholder for caller to fill with MW message)
+	 *
+	 * @param \ParserOutput $output
+	 * @param string $key
+	 * @param ?string $definition
+	 * @param ?string $label Explicit label (null = use default)
+	 * @param ?string $display Display param (null = normal display)
+	 * @return array{status: string, inline: string, warning: string}
+	 */
+	public static function processVar(
+		\ParserOutput $output,
+		string $key,
+		?string $definition,
+		?string $label,
+		?string $display
+	): array {
 		$defaultLabel = htmlspecialchars( $key, ENT_NOQUOTES );
 		$hideInline = self::isDisplayOff( $display );
+		$status = 'ok';
 
-		$warning = '';
-
-		// If a definition is provided, register it.
 		if ( $definition !== null && $definition !== '' ) {
 			$ok = VariableStore::define( $output, $key, $definition, $label ?? $defaultLabel );
 			if ( !$ok ) {
-				// Redefinition conflict — first definition wins.
-				$parser->addTrackingCategory( 'variables-redefined-category' );
-				$warning = '<span class="mw-variables-warning">'
-					. wfMessage( 'variables-warning-redefined', $key )
-						->inContentLanguage()->parse()
-					. '</span>';
+				$status = 'redefined';
 			}
 		} else {
-			// Reference only — no definition provided.
 			if ( VariableStore::get( $output, $key ) === null ) {
-				$parser->addTrackingCategory( 'variables-undefined-category' );
+				$status = 'undefined';
 			}
 		}
 
@@ -102,13 +135,9 @@ class ParserFunctions {
 		$stored = VariableStore::get( $output, $key );
 		$displayLabel = $stored['label'] ?? $label ?? $defaultLabel;
 
-		if ( $hideInline ) {
-			// Even when hidden, redefinition warnings must still be shown.
-			return [ $warning, 'noparse' => true, 'isHTML' => true ];
-		}
+		$inline = $hideInline ? '' : self::inlineRef( $key, $displayLabel );
 
-		return [ self::inlineRef( $key, $displayLabel ) . $warning,
-			'noparse' => true, 'isHTML' => true ];
+		return [ 'status' => $status, 'inline' => $inline, 'warning' => '' ];
 	}
 
 	/**
@@ -128,42 +157,39 @@ class ParserFunctions {
 		PPFrame $frame,
 		array $args
 	): array {
-		$output = $parser->getOutput();
-		$vars = VariableStore::getAll( $output );
+		$vars = VariableStore::getAll( $parser->getOutput() );
 
 		if ( count( $vars ) === 0 ) {
 			return [ '', 'noparse' => true, 'isHTML' => true ];
 		}
 
-		// Build wikitext list. Definitions are stored as wikitext (they
-		// were expanded through the frame when #var was called, so <math>
-		// tags are present as literal wikitext). We return the whole block
-		// with noparse=false so the parser processes the definitions.
+		// noparse=false: the definition wikitext (including <math>) gets parsed.
+		return [ self::renderShowVars( $vars ), 'noparse' => false ];
+	}
+
+	/**
+	 * Render the variable list HTML from an array of variable entries.
+	 *
+	 * @param array<string, array{definition: string, label: string}> $vars
+	 * @return string HTML/wikitext hybrid (labels are HTML, definitions are wikitext)
+	 */
+	public static function renderShowVars( array $vars ): string {
 		$items = [];
 		foreach ( $vars as $key => $entry ) {
-			$label = $entry['label'];
-			$definition = $entry['definition'];
-			// Use raw HTML for the label (which may contain <sub> etc.)
-			// and wikitext for the definition (which may contain <math> etc.)
-			// We build a hybrid: the <li> and <b> are HTML, the definition
-			// is wikitext that the parser will process.
 			$id = 'mw-variables-def-' . htmlspecialchars( $key, ENT_QUOTES );
-			$items[] = '<li id="' . $id . '"><b>' . $label . '</b> = ' . $definition . '</li>';
+			$items[] = '<li id="' . $id . '"><b>' . $entry['label']
+				. '</b> = ' . $entry['definition'] . '</li>';
 		}
 
-		$html = '<ul class="mw-variables-list">' . "\n"
+		return '<ul class="mw-variables-list">' . "\n"
 			. implode( "\n", $items ) . "\n"
 			. '</ul>';
-
-		// noparse=false: the definition wikitext (including <math>) gets parsed.
-		// isHTML is not set so the parser processes the output as wikitext.
-		return [ $html, 'noparse' => false ];
 	}
 
 	/**
 	 * Build the inline HTML for a variable reference link.
 	 */
-	private static function inlineRef( string $key, string $label ): string {
+	public static function inlineRef( string $key, string $label ): string {
 		$anchor = '#mw-variables-def-' . htmlspecialchars( $key, ENT_QUOTES );
 		return '<span class="mw-variables-ref"><a href="' . $anchor . '">' . $label . '</a></span>';
 	}
