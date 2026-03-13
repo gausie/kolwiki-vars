@@ -14,12 +14,12 @@ class Hooks {
 	 */
 	public static function onParserFirstCallInit( Parser $parser ): void {
 		$parser->setFunctionHook(
-			'var',
+			'mathvar',
 			[ ParserFunctions::class, 'handleVar' ],
 			Parser::SFH_OBJECT_ARGS
 		);
 		$parser->setFunctionHook(
-			'showvars',
+			'showmathvars',
 			[ ParserFunctions::class, 'handleShowVars' ],
 			Parser::SFH_OBJECT_ARGS
 		);

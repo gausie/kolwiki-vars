@@ -15,6 +15,9 @@
 	"AutoloadNamespaces": {
 		"MediaWiki\\Extension\\Variables\\": "includes/"
 	},
+	"ExtensionMessagesFiles": {
+		"VariablesMagic": "i18n/MagicWords.php"
+	},
 	"MessagesDirs": {
 		"Variables": [ "i18n" ]
 	},
