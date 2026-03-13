@@ -63,48 +63,52 @@ class ParserFunctions {
 		}
 
 		$definition = $positional[0] ?? null;
-		$label = $named['label'] ?? htmlspecialchars( $key, ENT_NOQUOTES );
-		$display = strtolower( $named['display'] ?? 'on' );
+
+		// Normalize optional params: blank/whitespace-only treated as absent.
+		// This ensures wrapper templates that always pass |label=|display=
+		// behave identically to omitting those params entirely.
+		$label = self::normalizeOptional( $named['label'] ?? null );
+		$display = self::normalizeOptional( $named['display'] ?? null );
+		$defaultLabel = htmlspecialchars( $key, ENT_NOQUOTES );
+		$hideInline = self::isDisplayOff( $display );
+
+		$warning = '';
 
 		// If a definition is provided, register it.
 		if ( $definition !== null && $definition !== '' ) {
-			$ok = VariableStore::define( $output, $key, $definition, $label );
+			$ok = VariableStore::define( $output, $key, $definition, $label ?? $defaultLabel );
 			if ( !$ok ) {
-				// Redefinition with a different value — emit warning and
-				// add tracking category. First definition wins.
+				// Redefinition conflict — first definition wins.
 				$parser->addTrackingCategory( 'variables-redefined-category' );
 				$warning = '<span class="mw-variables-warning">'
 					. wfMessage( 'variables-warning-redefined', $key )
 						->inContentLanguage()->parse()
 					. '</span>';
-				// Still show inline label (of the first definition) plus warning.
-				$existing = VariableStore::get( $output, $key );
-				$label = $existing['label'] ?? $label;
-				if ( $display === 'off' ) {
-					return [ $warning, 'noparse' => true, 'isHTML' => true ];
-				}
-				$anchor = '#mw-variables-def-' . htmlspecialchars( $key, ENT_QUOTES );
-				$inline = '<span class="mw-variables-ref"><a href="' . $anchor . '">' . $label . '</a></span>' . $warning;
-				return [ $inline, 'noparse' => true, 'isHTML' => true ];
 			}
 		} else {
 			// Reference only — no definition provided.
-			$existing = VariableStore::get( $output, $key );
-			if ( $existing !== null ) {
-				$label = $existing['label'];
-			} else {
-				// Undefined variable reference — tracking category.
+			if ( VariableStore::get( $output, $key ) === null ) {
 				$parser->addTrackingCategory( 'variables-undefined-category' );
 			}
 		}
 
-		if ( $display === 'off' ) {
-			return [ '', 'noparse' => true, 'isHTML' => true ];
+		// If this call provides an explicit label and the stored one is
+		// still the default, adopt it.
+		if ( $label !== null ) {
+			VariableStore::adoptLabel( $output, $key, $label );
 		}
 
-		$anchor = '#mw-variables-def-' . htmlspecialchars( $key, ENT_QUOTES );
-		$inline = '<span class="mw-variables-ref"><a href="' . $anchor . '">' . $label . '</a></span>';
-		return [ $inline, 'noparse' => true, 'isHTML' => true ];
+		// Resolve display label: stored label > explicit label > default.
+		$stored = VariableStore::get( $output, $key );
+		$displayLabel = $stored['label'] ?? $label ?? $defaultLabel;
+
+		if ( $hideInline ) {
+			// Even when hidden, redefinition warnings must still be shown.
+			return [ $warning, 'noparse' => true, 'isHTML' => true ];
+		}
+
+		return [ self::inlineRef( $key, $displayLabel ) . $warning,
+			'noparse' => true, 'isHTML' => true ];
 	}
 
 	/**
@@ -154,6 +158,36 @@ class ParserFunctions {
 		// noparse=false: the definition wikitext (including <math>) gets parsed.
 		// isHTML is not set so the parser processes the output as wikitext.
 		return [ $html, 'noparse' => false ];
+	}
+
+	/**
+	 * Build the inline HTML for a variable reference link.
+	 */
+	private static function inlineRef( string $key, string $label ): string {
+		$anchor = '#mw-variables-def-' . htmlspecialchars( $key, ENT_QUOTES );
+		return '<span class="mw-variables-ref"><a href="' . $anchor . '">' . $label . '</a></span>';
+	}
+
+	/**
+	 * Normalize an optional string parameter.
+	 * Blank or whitespace-only values are treated as absent (null).
+	 */
+	private static function normalizeOptional( ?string $value ): ?string {
+		if ( $value === null ) {
+			return null;
+		}
+		$trimmed = trim( $value );
+		return $trimmed === '' ? null : $trimmed;
+	}
+
+	/**
+	 * Check whether a display parameter means "hide inline output".
+	 * Recognizes off/no/false/0 (case-insensitive). Anything else
+	 * (including null/blank) means normal display.
+	 */
+	private static function isDisplayOff( ?string $display ): bool {
+		return $display !== null
+			&& in_array( strtolower( $display ), [ 'off', 'no', 'false', '0' ], true );
 	}
 
 	/**

@@ -67,4 +67,27 @@ class VariableStore {
 		$output->setExtensionData( self::DATA_KEY, $vars );
 		return true;
 	}
+
+	/**
+	 * Adopt an explicit label for an existing variable, but only if the
+	 * stored label is still the auto-generated default (escaped key).
+	 * This allows a later call with an explicit label to upgrade a
+	 * variable that was first defined with a blank/absent label.
+	 */
+	public static function adoptLabel(
+		ParserOutput $output,
+		string $key,
+		string $label
+	): void {
+		$vars = self::getAll( $output );
+		if ( !isset( $vars[$key] ) ) {
+			return;
+		}
+
+		$defaultLabel = htmlspecialchars( $key, ENT_NOQUOTES );
+		if ( $vars[$key]['label'] === $defaultLabel ) {
+			$vars[$key]['label'] = $label;
+			$output->setExtensionData( self::DATA_KEY, $vars );
+		}
+	}
 }
