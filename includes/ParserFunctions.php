@@ -172,7 +172,7 @@ class ParserFunctions {
 	 * Normalize an optional string parameter.
 	 * Blank or whitespace-only values are treated as absent (null).
 	 */
-	private static function normalizeOptional( ?string $value ): ?string {
+	public static function normalizeOptional( ?string $value ): ?string {
 		if ( $value === null ) {
 			return null;
 		}
@@ -185,7 +185,7 @@ class ParserFunctions {
 	 * Recognizes off/no/false/0 (case-insensitive). Anything else
 	 * (including null/blank) means normal display.
 	 */
-	private static function isDisplayOff( ?string $display ): bool {
+	public static function isDisplayOff( ?string $display ): bool {
 		return $display !== null
 			&& in_array( strtolower( $display ), [ 'off', 'no', 'false', '0' ], true );
 	}

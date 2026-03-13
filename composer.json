@@ -1,0 +1,22 @@
+{
+	"name": "gausie/kolwiki-vars",
+	"description": "MediaWiki extension for mathematical variable definitions",
+	"type": "mediawiki-extension",
+	"license": "MIT",
+	"require": {
+		"php": ">=8.0"
+	},
+	"require-dev": {
+		"phpunit/phpunit": "^10.0"
+	},
+	"autoload": {
+		"psr-4": {
+			"MediaWiki\\Extension\\Variables\\": "includes/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"MediaWiki\\Extension\\Variables\\Tests\\": "tests/"
+		}
+	}
+}
