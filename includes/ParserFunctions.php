@@ -83,7 +83,8 @@ class ParserFunctions {
 				if ( $display === 'off' ) {
 					return [ $warning, 'noparse' => true, 'isHTML' => true ];
 				}
-				$inline = '<span class="mw-variables-ref">' . $label . '</span>' . $warning;
+				$anchor = '#mw-variables-def-' . htmlspecialchars( $key, ENT_QUOTES );
+				$inline = '<span class="mw-variables-ref"><a href="' . $anchor . '">' . $label . '</a></span>' . $warning;
 				return [ $inline, 'noparse' => true, 'isHTML' => true ];
 			}
 		} else {
@@ -101,7 +102,8 @@ class ParserFunctions {
 			return [ '', 'noparse' => true, 'isHTML' => true ];
 		}
 
-		$inline = '<span class="mw-variables-ref">' . $label . '</span>';
+		$anchor = '#mw-variables-def-' . htmlspecialchars( $key, ENT_QUOTES );
+		$inline = '<span class="mw-variables-ref"><a href="' . $anchor . '">' . $label . '</a></span>';
 		return [ $inline, 'noparse' => true, 'isHTML' => true ];
 	}
 
@@ -141,7 +143,8 @@ class ParserFunctions {
 			// and wikitext for the definition (which may contain <math> etc.)
 			// We build a hybrid: the <li> and <b> are HTML, the definition
 			// is wikitext that the parser will process.
-			$items[] = '<li><b>' . $label . '</b> = ' . $definition . '</li>';
+			$id = 'mw-variables-def-' . htmlspecialchars( $key, ENT_QUOTES );
+			$items[] = '<li id="' . $id . '"><b>' . $label . '</b> = ' . $definition . '</li>';
 		}
 
 		$html = '<ul class="mw-variables-list">' . "\n"
