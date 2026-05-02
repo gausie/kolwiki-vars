@@ -80,7 +80,9 @@ class ParserFunctions {
 					->inContentLanguage()->parse()
 				. '</span>';
 		} elseif ( $result['status'] === 'undefined' ) {
-			$parser->addTrackingCategory( 'variables-undefined-category' );
+			if ( $parser->getTitle()->getNamespace() === NS_MAIN ) {
+				$parser->addTrackingCategory( 'variables-undefined-category' );
+			}
 		}
 
 		$html = ( $result['inline'] ?? '' ) . ( $result['warning'] ?? '' );
